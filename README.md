@@ -141,3 +141,4 @@ Then open `http://localhost:3000`.
 
 Built as a **demonstration reference**: rotate secrets for anything public-facing.
 
+"# chatbotclaude" 
