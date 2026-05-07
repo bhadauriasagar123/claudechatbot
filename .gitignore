@@ -1,0 +1,2 @@
+# Local / deploy secrets (never commit real values)
+.env.deploy

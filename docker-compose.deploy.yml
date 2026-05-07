@@ -1,0 +1,67 @@
+# Full-stack demo deployment (single VPS or local smoke test).
+#
+# Usage:
+#   cp .env.deploy.example .env.deploy
+#   # Edit JWT_KEY, NEXT_PUBLIC_API_URL, FRONTEND_ORIGIN, OPENAI_API_KEY
+#   docker compose -f docker-compose.deploy.yml --env-file .env.deploy up --build
+#
+# Browser: http://localhost:3000  →  API: http://localhost:5080
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
+      POSTGRES_DB: claudechatbot
+    volumes:
+      - deploy_pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d claudechatbot"]
+      interval: 5s
+      timeout: 3s
+      retries: 15
+
+  api:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "5080:8080"
+    environment:
+      ASPNETCORE_ENVIRONMENT: Production
+      ASPNETCORE_URLS: http://+:8080
+      Deployment__ApplyMigrationsOnStartup: "true"
+      ConnectionStrings__Postgres: >-
+        Host=postgres;Port=5432;Database=claudechatbot;Username=postgres;Password=${POSTGRES_PASSWORD:-postgres}
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env.deploy — min 32 chars}
+      Jwt__Issuer: ${JWT_ISSUER:-claude-chatbot}
+      Jwt__Audience: ${JWT_AUDIENCE:-claude-chatbot-clients}
+      OpenAi__ApiKey: ${OPENAI_API_KEY:-}
+      Cors__AllowedOrigins__0: ${FRONTEND_ORIGIN:-http://localhost:3000}
+      PortfolioDemo__SeedOnStartup: ${PORTFOLIO_SEED:-false}
+      Swagger__EnableInProduction: ${ENABLE_SWAGGER:-false}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-http://localhost:5080}
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      HOSTNAME: "0.0.0.0"
+      PORT: "3000"
+    depends_on:
+      - api
+
+volumes:
+  deploy_pg:

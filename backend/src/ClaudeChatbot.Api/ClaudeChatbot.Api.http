@@ -1,0 +1,54 @@
+@host = http://localhost:5080
+@token = REPLACE_AFTER_LOGIN
+
+### Health
+GET {{host}}/health
+Accept: application/json
+
+### Register
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{
+  "email": "demo@example.com",
+  "displayName": "Demo User",
+  "password": "Passw0rd!"
+}
+
+### Login
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{
+  "email": "demo@example.com",
+  "password": "Passw0rd!"
+}
+
+### Me
+GET {{host}}/api/auth/me
+Authorization: Bearer {{token}}
+
+### List conversations
+GET {{host}}/api/conversations?page=1&pageSize=20
+Authorization: Bearer {{token}}
+
+### Create conversation
+POST {{host}}/api/conversations
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "title": "First chat",
+  "model": "gpt-4o-mini",
+  "systemPrompt": "You are a helpful assistant."
+}
+
+### Stream a chat reply (SSE)
+POST {{host}}/api/chat/stream
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Accept: text/event-stream
+
+{
+  "content": "Say hello in one short sentence."
+}
