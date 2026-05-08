@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 
 import { conversationsApi } from "@/lib/api";
 import { ApiError } from "@/lib/api-client";
+import { isPersistedConversationId } from "@/lib/conversation-ids";
 import { useChatStore } from "@/store/chat-store";
 
 /**
@@ -12,7 +13,9 @@ import { useChatStore } from "@/store/chat-store";
  */
 export function useConversationDetail(conversationId: string | null) {
   const messages = useChatStore((s) =>
-    conversationId ? s.messagesById[conversationId] ?? null : null,
+    isPersistedConversationId(conversationId)
+      ? s.messagesById[conversationId] ?? null
+      : null,
   );
   const isLoading = useChatStore((s) => s.isLoadingMessages);
   const setMessagesFromDetail = useChatStore((s) => s.setMessagesFromDetail);
@@ -39,13 +42,16 @@ export function useConversationDetail(conversationId: string | null) {
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (conversationId) void load(conversationId);
+    if (isPersistedConversationId(conversationId)) void load(conversationId);
   }, [conversationId, load]);
 
   return {
     messages,
     isLoading,
     error,
-    reload: () => (conversationId ? load(conversationId, true) : Promise.resolve()),
+    reload: () =>
+      isPersistedConversationId(conversationId)
+        ? load(conversationId, true)
+        : Promise.resolve(),
   };
 }

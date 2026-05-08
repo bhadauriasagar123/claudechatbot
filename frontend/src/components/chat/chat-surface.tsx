@@ -21,6 +21,7 @@ import {
   useConversationDetail,
   useConversations,
 } from "@/hooks";
+import { isPersistedConversationId } from "@/lib/conversation-ids";
 import { useChatStore } from "@/store/chat-store";
 import { findModel, DEFAULT_MODEL_ID } from "@/lib/models";
 
@@ -31,14 +32,18 @@ interface ChatSurfaceProps {
 export function ChatSurface({ onOpenSidebar }: ChatSurfaceProps) {
   const { user } = useAuth();
   const currentId = useChatStore((s) => s.currentConversationId);
+  const activeConversationId = isPersistedConversationId(currentId)
+    ? currentId
+    : null;
   const conversations = useChatStore((s) => s.conversations);
-  const { messages, isLoading, error: detailError } = useConversationDetail(currentId);
+  const { messages, isLoading, error: detailError } =
+    useConversationDetail(activeConversationId);
   const { update } = useConversations(false);
 
   const { send, cancel, isStreaming } = useChatStream();
 
-  const conversation = currentId
-    ? conversations.find((c) => c.id === currentId) ?? null
+  const conversation = activeConversationId
+    ? conversations.find((c) => c.id === activeConversationId) ?? null
     : null;
 
   // Model is derived state: default to the current conversation's model
@@ -80,7 +85,9 @@ export function ChatSurface({ onOpenSidebar }: ChatSurfaceProps) {
     .toUpperCase();
 
   const showEmpty =
-    !currentId && (messages?.length ?? 0) === 0 && !isStreaming;
+    !activeConversationId &&
+    (messages?.length ?? 0) === 0 &&
+    !isStreaming;
 
   return (
     <section className="flex h-full min-w-0 flex-1 flex-col bg-background">

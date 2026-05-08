@@ -2,6 +2,7 @@
 
 import { create } from "zustand";
 
+import { NIL_UUID } from "@/lib/conversation-ids";
 import type { ConversationDto, ConversationDetailDto } from "@/types/conversations";
 import type { MessageDto, MessageRole } from "@/types/chat";
 import { MessageRole as Role } from "@/types/chat";
@@ -156,12 +157,18 @@ export const useChatStore = create<ChatState>((set) => ({
     }),
 
   failStreaming: (error) =>
-    set({
+    set((s) => ({
       isStreaming: false,
       streamError: error,
       streamingBuffer: "",
       streamingAssistantId: null,
-    }),
+      streamingConversationId: null,
+      // Error chunks use Guid.Empty; don't leave that id as the active thread.
+      currentConversationId:
+        s.currentConversationId?.toLowerCase() === NIL_UUID
+          ? null
+          : s.currentConversationId,
+    })),
 
   cancelStreaming: () =>
     set({

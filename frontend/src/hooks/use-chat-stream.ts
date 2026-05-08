@@ -5,6 +5,7 @@ import { useCallback, useRef } from "react";
 import { streamChat } from "@/lib/api/chat";
 import { conversationsApi } from "@/lib/api/conversations";
 import { ApiError } from "@/lib/api-client";
+import { isPersistedConversationId } from "@/lib/conversation-ids";
 import { buildLocalUserMessage, useChatStore } from "@/store/chat-store";
 import { useAuthStore } from "@/store/auth-store";
 import { MessageRole, type MessageDto } from "@/types/chat";
@@ -62,8 +63,8 @@ export function useChatStream(): UseChatStreamReturn {
       // Abort any prior in-flight stream first.
       abortRef.current?.abort();
 
-      const conversationId =
-        useChatStore.getState().currentConversationId ?? null;
+      const rawId = useChatStore.getState().currentConversationId ?? null;
+      const conversationId = isPersistedConversationId(rawId) ? rawId : null;
       const wasNewConversation = conversationId === null;
 
       const localUserMessage = buildLocalUserMessage(conversationId, trimmed);
@@ -88,7 +89,10 @@ export function useChatStream(): UseChatStreamReturn {
             signal: controller.signal,
           },
         )) {
-          if (chunk.conversationId && chunk.conversationId !== resolvedConversationId) {
+          if (
+            isPersistedConversationId(chunk.conversationId) &&
+            chunk.conversationId !== resolvedConversationId
+          ) {
             resolvedConversationId = chunk.conversationId;
             setStreamingConversation(chunk.conversationId);
           }
