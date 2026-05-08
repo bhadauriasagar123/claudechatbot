@@ -64,8 +64,11 @@ export function Footer() {
             </div>
           ))}
         </div>
-        <div className="border-t border-border/60 py-6 text-xs text-muted-foreground">
-          © {new Date().getFullYear()} Claude Chatbot. All rights reserved.
+        <div className="space-y-1.5 border-t border-border/60 py-6 text-xs text-muted-foreground">
+          <p>© {new Date().getFullYear()} Claude Chatbot. All rights reserved.</p>
+          <p className="text-[11px] tracking-wide text-muted-foreground/90">
+            DEVELOPED BY SAGAR BHADAURIA
+          </p>
         </div>
       </Container>
     </footer>
