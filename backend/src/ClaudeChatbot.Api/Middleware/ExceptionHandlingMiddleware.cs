@@ -1,3 +1,4 @@
+using System.Data.Common;
 using System.Text.Json;
 using ClaudeChatbot.Application.Common.Exceptions;
 using Microsoft.AspNetCore.Mvc;
@@ -43,14 +44,23 @@ public class ExceptionHandlingMiddleware
             return;
         }
 
-        var (status, title) = ex switch
+        var (status, title, detail) = ex switch
         {
-            ValidationException => (StatusCodes.Status400BadRequest, "Validation failed"),
-            UnauthorizedException => (StatusCodes.Status401Unauthorized, "Unauthorized"),
-            NotFoundException => (StatusCodes.Status404NotFound, "Not found"),
-            AppException app => (app.StatusCode, "Request failed"),
-            OperationCanceledException => (499, "Client closed request"),
-            _ => (StatusCodes.Status500InternalServerError, "Internal server error")
+            ValidationException v => (StatusCodes.Status400BadRequest, "Validation failed", v.Message),
+            UnauthorizedException u => (StatusCodes.Status401Unauthorized, "Unauthorized", u.Message),
+            NotFoundException n => (StatusCodes.Status404NotFound, "Not found", n.Message),
+            AppException app => (app.StatusCode, "Request failed", app.Message),
+            OperationCanceledException => (499, "Client closed request", "The request was cancelled."),
+            DbException dbEx => (
+                StatusCodes.Status503ServiceUnavailable,
+                "Database error",
+                _env.IsDevelopment()
+                    ? dbEx.Message
+                    : "Cannot reach PostgreSQL or the schema is missing. On Railway set ConnectionStrings__Postgres (often append ;SSL Mode=Require;Trust Server Certificate=true), enable Deployment__ApplyMigrationsOnStartup=true for the first deploy, then read the API service logs."),
+            _ => (
+                StatusCodes.Status500InternalServerError,
+                "Internal server error",
+                _env.IsDevelopment() ? ex.Message : "An error occurred.")
         };
 
         if (status >= 500)
@@ -62,7 +72,7 @@ public class ExceptionHandlingMiddleware
         {
             Status = status,
             Title = title,
-            Detail = ex is AppException ? ex.Message : (_env.IsDevelopment() ? ex.Message : "An error occurred."),
+            Detail = detail,
             Instance = ctx.Request.Path
         };
 

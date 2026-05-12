@@ -118,6 +118,7 @@ Put **Nginx** or **Caddy** in front with TLS termination + reverse proxy for pro
 
 | Symptom | Fix |
 |---------|-----|
+| **`POST /api/auth/login` → 500 or 503** | Almost always **Postgres**: wrong/missing `ConnectionStrings__Postgres`, **SSL** not enabled (`;SSL Mode=Require;Trust Server Certificate=true` on Railway/public hosts), or **tables missing** — set `Deployment__ApplyMigrationsOnStartup=true` for the first deploy, redeploy, then check logs. Wrong email/password returns **401**, not 500. |
 | Browser “blocked by CORS” | Add exact frontend origin to `Cors__AllowedOrigins__*` |
 | CSP blocks fetch | Rebuild frontend with correct `NEXT_PUBLIC_API_URL` |
 | `health/ready` unhealthy | DB connection string / firewall / SSL mode |
